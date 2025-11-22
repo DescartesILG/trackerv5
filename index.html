@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite Lagrange Apex Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: #2b2b2b;
+            padding: 20px;
+            color: white;
+        }
+        
+        h1 {
+            font-size: 20px;
+            margin-bottom: 25px;
+            color: #fff;
+        }
+        
+        .filter-section {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #bbb;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            border: none;
+            border-radius: 4px;
+            background: #3a3a3a;
+            color: white;
+            cursor: pointer;
+        }
+        
+        select:focus {
+            outline: 2px solid #5a9fd4;
+        }
+        
+        option {
+            background: #3a3a3a;
+            color: white;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 40px;
+            background: white;
+        }
+        
+        .placeholder {
+            text-align: center;
+            color: #999;
+            padding: 100px 20px;
+        }
+        
+        .variants-container {
+            display: none;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .variants-container.active {
+            display: flex;
+        }
+        
+        .variant-card {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 20px;
+            min-width: 320px;
+            flex: 1;
+        }
+        
+        .variant-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2b2b2b;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #5a9fd4;
+            padding-bottom: 8px;
+        }
+        
+        .apex-row {
+            padding: 10px 0;
+            border-bottom: 1px solid #e8e8e8;
+        }
+        
+        .apex-row:last-child {
+            border-bottom: none;
+        }
+        
+        .apex-level {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .apex-benefits {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+        }
+        
+        .apex-benefits div {
+            margin-top: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h1>Infinite Lagrange<br>Apex Tracker</h1>
+        
+        <div class="filter-section">
+            <label for="classSelect">Ship Class</label>
+            <select id="classSelect">
+                <option value="">-- Select Class --</option>
+                <option value="battleship">Battleship</option>
+                <option value="carrier">Carrier</option>
+                <option value="battlecruiser">Battlecruiser</option>
+                <option value="auxiliary">Auxiliary Ship</option>
+                <option value="cruiser">Cruiser</option>
+                <option value="destroyer">Destroyer</option>
+                <option value="frigate">Frigate</option>
+                <option value="corvette">Corvette</option>
+                <option value="aircraft">Aircraft</option>
+            </select>
+        </div>
+        
+        <div class="filter-section">
+            <label for="shipSelect">Ship</label>
+            <select id="shipSelect" disabled>
+                <option value="">-- Select Ship --</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="content">
+        <div id="placeholder" class="placeholder">
+            <h2>Select a ship class and ship to view Apex data</h2>
+        </div>
+        
+        <div id="variantsContainer" class="variants-container"></div>
+    </div>
+    
+    <script>
+        const shipData = {
+            battleship: {
+                warspite: {
+                    name: "Warspite",
+                    variants: [
+                        {
+                            name: "Warspite",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            carrier: {
+                solar_whale: {
+                    name: "Solar Whale",
+                    variants: [
+                        {
+                            name: "Solar Whale",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                cv3000: {
+                    name: "CV3000",
+                    variants: [
+                        {
+                            name: "CV3000",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                marshall_crux: {
+                    name: "Marshall Crux",
+                    variants: [
+                        {
+                            name: "Marshall Crux",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                eternal_heavens: {
+                    name: "Eternal Heavens",
+                    variants: [
+                        {
+                            name: "Eternal Heavens",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            battlecruiser: {
+                antonios_swordbearer: {
+                    name: "Antonios Swordbearer",
+                    variants: [
+                        {
+                            name: "Antonios Swordbearer",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                st59: {
+                    name: "ST59",
+                    variants: [
+                        {
+                            name: "ST59",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                thunderbolt_star: {
+                    name: "Thunderbolt Star",
+                    variants: [
+                        {
+                            name: "Thunderbolt Star",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                shield_of_plutus: {
+                    name: "Shield of Plutus",
+                    variants: [
+                        {
+                            name: "Shield of Plutus",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                spear_of_uranus: {
+                    name: "Spear of Uranus",
+                    variants: [
+                        {
+                            name: "Spear of Uranus",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                constantine_the_great: {
+                    name: "Constantine the Great",
+                    variants: [
+                        {
+                            name: "Constantine the Great",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                eternal_storm: {
+                    name: "Eternal Storm",
+                    variants: [
+                        {
+                            name: "Eternal Storm",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            auxiliary: {
+                ediacaran: {
+                    name: "Ediacaran",
+                    variants: [
+                        {
+                            name: "Ediacaran",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                fsv830: {
+                    name: "FSV830",
+                    variants: [
+                        {
+                            name: "FSV830",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            cruiser: {
+                conamara_chaos: {
+                    name: "Conamara Chaos",
+                    variants: [
+                        {
+                            name: "Conamara Chaos A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Conamara Chaos B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                predator: {
+                    name: "Predator",
+                    variants: [
+                        {
+                            name: "Predator A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Predator B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Predator C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                jaeger: {
+                    name: "Jaeger",
+                    variants: [
+                        {
+                            name: "Jaeger A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Jaeger B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                light_cone: {
+                    name: "Light Cone",
+                    variants: [
+                        {
+                            name: "Light Cone A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Light Cone B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Light Cone C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                callisto: {
+                    name: "Callisto",
+                    variants: [
+                        {
+                            name: "Callisto A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Callisto B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Callisto C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                ranger: {
+                    name: "Ranger",
+                    variants: [
+                        {
+                            name: "Ranger A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Ranger B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                chimera: {
+                    name: "Chimera",
+                    variants: [
+                        {
+                            name: "Chimera A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Chimera B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Chimera C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                io: {
+                    name: "Io",
+                    variants: [
+                        {
+                            name: "Io A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Io B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Io C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                cas066: {
+                    name: "CAS066",
+                    variants: [
+                        {
+                            name: "CAS066 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "CAS066 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "CAS066 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "CAS066 D",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                kccpv2_0: {
+                    name: "KCCPV2.0",
+                    variants: [
+                        {
+                            name: "KCCPV2.0 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "KCCPV2.0 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "KCCPV2.0 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "KCCPV2.0 D",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            destroyer: {
+                taurus: {
+                    name: "Taurus",
+                    variants: [
+                        {
+                            name: "Taurus A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Taurus B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Taurus C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                ceres: {
+                    name: "Ceres",
+                    variants: [
+                        {
+                            name: "Ceres A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Ceres B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Ceres C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                ac720: {
+                    name: "AC720",
+                    variants: [
+                        {
+                            name: "AC720 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "AC720 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "AC720 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "AC720 D",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "AC720 E",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                eris_i: {
+                    name: "Eris I",
+                    variants: [
+                        {
+                            name: "Eris I A",
+                            data: {
+                                base: { hp: 0, buffs: [""] },
+                                apex3: { hp: 0, buffs: [""] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex8: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex12: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex18: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Eris I B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Eris I C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                aldabra: {
+                    name: "Aldabra",
+                    variants: [
+                        {
+                            name: "Aldabra A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Aldabra B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Aldabra C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                vanguard: {
+                    name: "Vanguard",
+                    variants: [
+                        {
+                            name: "Vanguard A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Vanguard B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                guardian: {
+                    name: "Guardian",
+                    variants: [
+                        {
+                            name: "Guardian A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Guardian B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Guardian C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                tundra: {
+                    name: "Tundra",
+                    variants: [
+                        {
+                            name: "Tundra A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Tundra B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                thalassa_fluorite: {
+                    name: "Thalassa Fluorite",
+                    variants: [
+                        {
+                            name: "Thalassa Fluorite A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Thalassa Fluorite B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                quaoar: {
+                    name: "Quaoar",
+                    variants: [
+                        {
+                            name: "Quaoar A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Quaoar B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                winged_hussar: {
+                    name: "Winged Hussar",
+                    variants: [
+                        {
+                            name: "Winged Hussar A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Winged Hussar B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Winged Hussar C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            frigate: {
+                reliat: {
+                    name: "Reliat",
+                    variants: [
+                        {
+                            name: "Reliat A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Reliat B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Reliat C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                carilion: {
+                    name: "Carilion",
+                    variants: [
+                        {
+                            name: "Carilion A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Carilion B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Carilion C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                fg300: {
+                    name: "FG300",
+                    variants: [
+                        {
+                            name: "FG300 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "FG300 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "FG300 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                xenostinger: {
+                    name: "XenoStinger",
+                    variants: [
+                        {
+                            name: "XenoStinger A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "XenoStinger B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "XenoStinger C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                noma_m470: {
+                    name: "Noma M470",
+                    variants: [
+                        {
+                            name: "Noma M470 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Noma M470 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Noma M470 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                ruby: {
+                    name: "Ruby",
+                    variants: [
+                        {
+                            name: "Ruby A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Ruby B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Ruby C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                inostrancevia: {
+                    name: "Inostrancevia",
+                    variants: [
+                        {
+                            name: "Inostrancevia A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Inostrancevia B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Inostrancevia C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                mare_serenitatis: {
+                    name: "Mare Serenitatis",
+                    variants: [
+                        {
+                            name: "Mare Serenitatis A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Mare Serenitatis B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Mare Serenitatis C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                mare_tranquilitatis: {
+                    name: "Mare Tranquilitatis",
+                    variants: [
+                        {
+                            name: "Mare Tranquilitatis A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Mare Tranquilitatis B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Mare Tranquilitatis C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                mare_nubium: {
+                    name: "Mare Nubium",
+                    variants: [
+                        {
+                            name: "Mare Nubium A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Mare Nubium B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                mare_imbrium: {
+                    name: "Mare Imbrium",
+                    variants: [
+                        {
+                            name: "Mare Imbrium A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Mare Imbrium B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                zircon: {
+                    name: "Zircon",
+                    variants: [
+                        {
+                            name: "Zircon A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Zircon B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            corvette: {
+                nebula_chaser: {
+                    name: "Nebula Chaser",
+                    variants: [
+                        {
+                            name: "Nebula Chaser A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Nebula Chaser B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                cvt800: {
+                    name: "CVT800",
+                    variants: [
+                        {
+                            name: "CVT800",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                cellular_defender: {
+                    name: "Cellular Defender",
+                    variants: [
+                        {
+                            name: "Cellular Defender",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                tempel_i: {
+                    name: "Tempel I",
+                    variants: [
+                        {
+                            name: "Tempel I A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Tempel I B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                redbeast_7_13: {
+                    name: "RedBeast 7-13",
+                    variants: [
+                        {
+                            name: "RedBeast 7-13 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "RedBeast 7-13 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                cv_ii003: {
+                    name: "CV-II003",
+                    variants: [
+                        {
+                            name: "CV-II003",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                hale_bopp: {
+                    name: "Hale-Bopp",
+                    variants: [
+                        {
+                            name: "Hale-Bopp A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Hale-Bopp B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                s_levy9: {
+                    name: "S-Levy 9",
+                    variants: [
+                        {
+                            name: "S-Levy 9",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                cv_m011: {
+                    name: "CV-M011",
+                    variants: [
+                        {
+                            name: "CV-M011 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "CV-M011 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "CV-M011 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                void_elfin: {
+                    name: "Void Elfin",
+                    variants: [
+                        {
+                            name: "Void Elfin",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                silent_assassin: {
+                    name: "Silent Assassin",
+                    variants: [
+                        {
+                            name: "Silent Assassin A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Silent Assassin B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            },
+            aircraft: {
+                a101_the_rational: {
+                    name: "A101 the Rational",
+                    variants: [
+                        {
+                            name: "A101 the Rational",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                sc002: {
+                    name: "SC002",
+                    variants: [
+                        {
+                            name: "SC002",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                thunderbolt_v022: {
+                    name: "Thunderbolt V022",
+                    variants: [
+                        {
+                            name: "Thunderbolt V022 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Thunderbolt V022 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "Thunderbolt V022 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                at021: {
+                    name: "AT021",
+                    variants: [
+                        {
+                            name: "AT021 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "AT021 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "AT021 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                mistral: {
+                    name: "Mistral",
+                    variants: [
+                        {
+                            name: "Mistral",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                janbiya: {
+                    name: "Janbiya",
+                    variants: [
+                        {
+                            name: "Janbiya",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                stingray: {
+                    name: "Stingray",
+                    variants: [
+                        {
+                            name: "Stingray",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                spore_a404: {
+                    name: "Spore A404",
+                    variants: [
+                        {
+                            name: "Spore A404",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                balancer_anderson: {
+                    name: "Balancer Anderson",
+                    variants: [
+                        {
+                            name: "Balancer Anderson",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                hayreddin_loyal: {
+                    name: "Hayreddin's Loyal",
+                    variants: [
+                        {
+                            name: "Hayreddin's Loyal",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                strix_a100: {
+                    name: "Strix A100",
+                    variants: [
+                        {
+                            name: "Strix A100",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                bullfrog: {
+                    name: "Bullfrog",
+                    variants: [
+                        {
+                            name: "Bullfrog",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                sandrake: {
+                    name: "Sandrake",
+                    variants: [
+                        {
+                            name: "Sandrake",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                br050: {
+                    name: "BR050",
+                    variants: [
+                        {
+                            name: "BR050 A",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "BR050 B",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        },
+                        {
+                            name: "BR050 C",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                b192_newland: {
+                    name: "B192 Newland",
+                    variants: [
+                        {
+                            name: "B192 Newland",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                vitas_b010: {
+                    name: "Vitas-B010",
+                    variants: [
+                        {
+                            name: "Vitas-B010",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                },
+                vitas_a021: {
+                    name: "Vitas A021",
+                    variants: [
+                        {
+                            name: "Vitas A021",
+                            data: {
+                                base: { hp: 0, buffs: [] },
+                                apex5: { hp: 0, buffs: [""] },
+                                apex10: { hp: 0, buffs: [""] },
+                                apex15: { hp: 0, buffs: [""] },
+                                apex20: { hp: 0, buffs: [""] }
+                            }
+                        }
+                    ]
+                }
+            }
+        };
+
+        const classSelect = document.getElementById('classSelect');
+        const shipSelect = document.getElementById('shipSelect');
+        const placeholder = document.getElementById('placeholder');
+        const variantsContainer = document.getElementById('variantsContainer');
+
+        // Populate ship dropdown when class is selected
+        classSelect.addEventListener('change', function() {
+            const selectedClass = this.value;
+            shipSelect.innerHTML = '<option value="">-- Select Ship --</option>';
+            
+            if (selectedClass) {
+                shipSelect.disabled = false;
+                const ships = shipData[selectedClass];
+                
+                for (const shipKey in ships) {
+                    const ship = ships[shipKey];
+                    const option = document.createElement('option');
+                    option.value = shipKey;
+                    option.textContent = ship.name;
+                    shipSelect.appendChild(option);
+                }
+            } else {
+                shipSelect.disabled = true;
+                placeholder.style.display = 'block';
+                variantsContainer.classList.remove('active');
+            }
+            
+            // Reset ship selection
+            shipSelect.value = '';
+            placeholder.style.display = 'block';
+            variantsContainer.classList.remove('active');
+        });
+
+        // Display variants when ship is selected
+        shipSelect.addEventListener('change', function() {
+            const selectedClass = classSelect.value;
+            const selectedShip = this.value;
+            
+            if (selectedShip) {
+                const ship = shipData[selectedClass][selectedShip];
+                displayVariants(ship.variants);
+            } else {
+                placeholder.style.display = 'block';
+                variantsContainer.classList.remove('active');
+            }
+        });
+
+        function displayVariants(variants) {
+            variantsContainer.innerHTML = '';
+            
+            variants.forEach(variant => {
+                const card = document.createElement('div');
+                card.className = 'variant-card';
+                
+                let html = `<div class="variant-name">${variant.name}</div>`;
+                
+                // Get base HP
+                const baseHP = variant.data.base.hp;
+                
+                // Base Model
+                html += `
+                    <div class="apex-row">
+                        <div class="apex-level">Base Model</div>
+                        <div class="apex-benefits">
+                            <div>${typeof baseHP === 'number' ? baseHP.toLocaleString() : baseHP} HP</div>
+                        </div>
+                    </div>
+                `;
+                
+                // Apex levels - check all possible apex levels from 1-20
+                const apexLevels = [];
+                for (let i = 1; i <= 20; i++) {
+                    if (variant.data[`apex${i}`]) {
+                        apexLevels.push(i);
+                    }
+                }
+                
+                apexLevels.forEach(levelNum => {
+                    const data = variant.data[`apex${levelNum}`];
+                    const hpIncrease = typeof data.hp === 'number' ? data.hp : 0;
+                    const totalHP = (typeof baseHP === 'number' ? baseHP : 0) + hpIncrease;
+                    
+                    html += `
+                        <div class="apex-row">
+                            <div class="apex-level">Apex ${levelNum}</div>
+                            <div class="apex-benefits">
+                                <div>+${hpIncrease.toLocaleString()} HP (Total: ${totalHP.toLocaleString()} HP)</div>
+                                ${data.buffs.filter(b => b).map(buff => `<div>${buff}</div>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                card.innerHTML = html;
+                variantsContainer.appendChild(card);
+            });
+            
+            placeholder.style.display = 'none';
+            variantsContainer.classList.add('active');
+        }
+    </script>
+</body>
+</html>
